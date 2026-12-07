@@ -1,9 +1,9 @@
-// [MODIFICADO]
+// src/auth/VerifyEmail.jsx
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { verifyEmail as apiVerifyEmail } from "../api/auth.js";
 import Alerta from "../components/Alerta.jsx";
-import Spinner from "../components/Spinner.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 
 export default function VerifyEmail() {
   const [params] = useSearchParams();
@@ -42,33 +42,39 @@ export default function VerifyEmail() {
   }, [token]);
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-md-9 col-lg-7">
-        <div className="p-4 border rounded-3 bg-body-tertiary">
-          <h1 className="h4 mb-3">
-            <i className="bi bi-envelope-check me-2"></i>
-            Verificar Email
-          </h1>
-
-          {cargando ? (
-            <Spinner texto="Verificando..." />
-          ) : (
-            <>
-              <Alerta mensaje={error} />
-              <Alerta type="success" mensaje={ok} />
-
-              <div className="mt-3 d-flex gap-2 flex-wrap">
-                <Link to="/login" className="btn btn-light">
-                  Ir a Login
-                </Link>
-                <Link to="/" className="btn btn-outline-light">
-                  Volver al Home
-                </Link>
-              </div>
-            </>
-          )}
+    <AuthLayout
+      eyebrow="Verificación de correo"
+      title="Verificar email"
+      subtitle="Estamos validando tu enlace de confirmación."
+      points={[
+        { icon: "bi-envelope-check", text: "Confirmación de tu correo" },
+        { icon: "bi-shield-check", text: "Cuenta verificada y protegida" },
+        { icon: "bi-box-arrow-in-right", text: "Accede al catálogo al instante" },
+      ]}
+      footer={<Link to="/login" className="fw-semibold">Ir a iniciar sesión</Link>}
+    >
+      {cargando ? (
+        <div className="text-center py-4">
+          <div className="spinner-border" role="status" />
+          <div className="mt-3 text-body-secondary">Verificando tu correo...</div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <>
+          <Alerta mensaje={error} />
+          <Alerta type="success" mensaje={ok} />
+
+          <div className="d-flex gap-2 flex-wrap mt-3">
+            <Link to="/login" className="btn btn-primary flex-grow-1">
+              <i className="bi bi-box-arrow-in-right me-2" />
+              Ir a iniciar sesión
+            </Link>
+            <Link to="/" className="btn btn-outline-primary flex-grow-1">
+              <i className="bi bi-house me-2" />
+              Volver al inicio
+            </Link>
+          </div>
+        </>
+      )}
+    </AuthLayout>
   );
 }

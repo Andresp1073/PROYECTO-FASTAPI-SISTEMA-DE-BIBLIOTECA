@@ -1,12 +1,11 @@
 // src/admin/AdminLibros.jsx
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getLibros, crearLibro, actualizarLibro, eliminarLibro } from "../api/libros.js";
 import { getCategorias } from "../api/categorias.js";
 import { uploadCover } from "../api/uploads.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
 import Spinner from "../components/Spinner.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 const API_BASE = "http://localhost:8000";
 
@@ -36,8 +35,6 @@ function resolveCoverUrl(coverUrl) {
 }
 
 export default function AdminLibros() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
   const [cargando, setCargando] = useState(true);
   const [items, setItems] = useState([]);
   const [cats, setCats] = useState([]);
@@ -261,41 +258,42 @@ export default function AdminLibros() {
   const previewEditar = resolveCoverUrl(edit?.cover_url);
 
   return (
-    <div className="container py-4">
-<div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`} onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
-          </button>
-          <h3 className="m-0">
-            <i className="bi bi-book me-2" />
-            Admin Libros
-          </h3>
-        </div>
-
-        <div className="d-flex gap-2">
-          <input
-            className="form-control"
-            style={{ maxWidth: 320 }}
-            placeholder="Buscar por título/autor/ISBN…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <button className="btn btn-outline-secondary" onClick={cargar} disabled={cargando}>
-            <i className="bi bi-arrow-clockwise me-2" />
-            Recargar
-          </button>
-        </div>
-      </div>
+    <div className="container page">
+      <PageHeader
+        icon="bi-book"
+        title="Libros"
+        subtitle="Gestiona el inventario completo del catálogo."
+        backTo="/admin"
+        actions={
+          <>
+            <div className="input-icon" style={{ minWidth: 260 }}>
+              <i className="bi bi-search" />
+              <input
+                className="form-control"
+                placeholder="Buscar por título, autor o ISBN..."
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+              <i className="bi bi-arrow-clockwise me-2" />
+              Recargar
+            </button>
+          </>
+        }
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
-      <div className="row g-3">
+      <div className="row g-4">
         {/* Crear */}
         <div className="col-12 col-xl-4">
-          <div className="p-4 border rounded-3 bg-body-tertiary">
-            <div className="h5 mb-3">Crear libro</div>
+          <div className="surface surface-pad">
+            <h2 className="section-title mb-3">
+              <i className="bi bi-plus-circle me-2" />
+              Crear libro
+            </h2>
 
             <form onSubmit={onCrear}>
               <label className="form-label">Título</label>
@@ -356,7 +354,7 @@ export default function AdminLibros() {
               <label className="form-label mt-2">Resumen (opcional)</label>
               <textarea className="form-control" rows="3" value={form.resumen} onChange={(e) => onChangeForm("resumen", e.target.value)} />
 
-              <button className="btn btn-light mt-3 w-100" type="submit" disabled={uploadingCover}>
+              <button className="btn btn-primary mt-3 w-100" type="submit" disabled={uploadingCover}>
                 <i className="bi bi-plus-circle me-2" />
                 Crear
               </button>
@@ -366,14 +364,17 @@ export default function AdminLibros() {
 
         {/* Listado */}
         <div className="col-12 col-xl-8">
-          <div className="p-4 border rounded-3 bg-body-tertiary">
-            <div className="h5 mb-3">Listado</div>
+          <div className="surface surface-pad">
+            <h2 className="section-title mb-3">
+              <i className="bi bi-collection me-2" />
+              Listado
+            </h2>
 
             {cargando ? (
               <Spinner texto="Cargando..." />
             ) : (
               <div className="table-responsive">
-                <table className={`table ${theme === "dark" ? "table-dark" : "table-striped"} table-hover align-middle`}>
+                <table className="table table-hover align-middle">
                   <thead>
                     <tr>
                       <th style={{ width: 70 }}>ID</th>
@@ -383,7 +384,7 @@ export default function AdminLibros() {
                       <th style={{ width: 160 }}>ISBN</th>
                       <th style={{ width: 180 }}>Categoría</th>
                       <th style={{ width: 120 }}>Estado</th>
-                      <th style={{ width: 200 }} className="text-end"></th>
+                      <th style={{ width: 110 }} className="text-end"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -409,14 +410,24 @@ export default function AdminLibros() {
                             </span>
                           </td>
                           <td className="text-end">
-                            <button className="btn btn-sm btn-outline-info me-2" onClick={() => abrirEditar(b)}>
-                              <i className="bi bi-pencil me-1" />
-                              Editar
-                            </button>
-                            <button className="btn btn-sm btn-outline-danger" onClick={() => borrar(b.id)}>
-                              <i className="bi bi-trash me-1" />
-                              Eliminar
-                            </button>
+                            <div className="d-flex gap-2 justify-content-end flex-nowrap">
+                              <button
+                                className="btn btn-sm btn-outline-info btn-icon"
+                                onClick={() => abrirEditar(b)}
+                                title="Editar libro"
+                                aria-label="Editar libro"
+                              >
+                                <i className="bi bi-pencil" />
+                              </button>
+                              <button
+                                className="btn btn-sm btn-outline-danger btn-icon"
+                                onClick={() => borrar(b.id)}
+                                title="Eliminar libro"
+                                aria-label="Eliminar libro"
+                              >
+                                <i className="bi bi-trash" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -456,10 +467,10 @@ export default function AdminLibros() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-dialog modal-dialog-centered modal-lg" role="document">
-              <div className="modal-content bg-dark text-light border">
+              <div className="modal-content">
                 <div className="modal-header">
                   <h5 className="modal-title">Editar libro #{edit.id}</h5>
-                  <button type="button" className="btn-close btn-close-white" onClick={cerrarEditar} />
+                  <button type="button" className="btn-close" onClick={cerrarEditar} />
                 </div>
 
                 <div className="modal-body">
@@ -564,10 +575,10 @@ export default function AdminLibros() {
                 </div>
 
                 <div className="modal-footer">
-                  <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-secondary"}`} onClick={cerrarEditar} disabled={savingEdit || uploadingEditCover}>
+                  <button className="btn btn-outline-secondary" onClick={cerrarEditar} disabled={savingEdit || uploadingEditCover}>
                     Cancelar
                   </button>
-                  <button className="btn btn-light" onClick={guardarEdicion} disabled={savingEdit || uploadingEditCover}>
+                  <button className="btn btn-primary" onClick={guardarEdicion} disabled={savingEdit || uploadingEditCover}>
                     {savingEdit ? "Guardando..." : "Guardar"}
                   </button>
                 </div>

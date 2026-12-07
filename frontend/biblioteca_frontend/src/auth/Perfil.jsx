@@ -1,11 +1,10 @@
 // src/auth/Perfil.jsx
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { updateUser, resetUserPassword } from "../api/users.js";
 import { uploadCover } from "../api/uploads.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 function parseFastApiError(err) {
   const data = err?.response?.data;
@@ -42,8 +41,6 @@ function resolveAvatarUrl(user) {
 
 export default function Perfil() {
   const { user, loadMe } = useAuth();
-  const navigate = useNavigate();
-  const { theme } = useTheme();
 
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -176,8 +173,6 @@ export default function Perfil() {
     }
   };
 
-  const goHome = () => navigate("/");
-
   const avatarSrc = useMemo(() => {
     if (!fotoPreview) return null;
     if (String(fotoPreview).startsWith("http")) return fotoPreview;
@@ -185,42 +180,27 @@ export default function Perfil() {
   }, [fotoPreview]);
 
   return (
-    <div className="container py-4">
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button
-            className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`}
-            onClick={goHome}
-          >
-            <i className="bi bi-arrow-left" />
-          </button>
-          <h3 className="m-0">
-            <i className="bi bi-person-circle me-2" />
-            Mi perfil
-          </h3>
-        </div>
-      </div>
+    <div className="container page">
+      <PageHeader
+        icon="bi-person-circle"
+        title="Mi perfil"
+        subtitle="Actualiza tus datos personales y tu contraseña."
+        backTo="/"
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
-        <div className="row gy-3">
+      <div className="surface surface-pad">
+        <div className="row g-4">
           <div className="col-12 col-md-4">
             <div className="text-center">
-              <div
-                className="rounded-circle border overflow-hidden mx-auto mb-3"
-                style={{ width: 140, height: 140 }}
-              >
+              <div className="avatar-upload">
                 {avatarSrc ? (
-                  <img
-                    src={avatarSrc}
-                    alt="Avatar"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
+                  <img src={avatarSrc} alt="Avatar" />
                 ) : (
-                  <div className="d-flex align-items-center justify-content-center h-100 bg-secondary text-white">
-                    <i className="bi bi-person" style={{ fontSize: 48 }} />
+                  <div className="placeholder">
+                    <i className="bi bi-person" />
                   </div>
                 )}
               </div>

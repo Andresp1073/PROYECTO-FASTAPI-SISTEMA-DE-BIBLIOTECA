@@ -1,7 +1,8 @@
 // src/App.jsx
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Navegacion from "./layout/Navegacion.jsx";
+import Footer from "./layout/Footer.jsx";
 import RutaProtegida from "./layout/RutaProtegida.jsx";
 import { ThemeProvider } from "./context/ThemeContext.jsx";
 
@@ -29,12 +30,25 @@ import AdminPrestamos from "./admin/AdminPrestamos.jsx";
 import AdminCargaMasiva from "./admin/AdminCargaMasiva.jsx";
 import AdminSolicitudes from "./admin/AdminSolicitudes.jsx";
 
+const AUTH_ROUTES = [
+  "/login",
+  "/register",
+  "/auth/verify-email",
+  "/forgot-password",
+  "/reset-password",
+];
+
 export default function App() {
+  const location = useLocation();
+  const esRutaAuth = AUTH_ROUTES.includes(location.pathname);
+
   return (
     <ThemeProvider>
-      <Navegacion />
+      <div className="app-shell">
+        {!esRutaAuth && <Navegacion />}
 
-      <Routes>
+        <main className="app-main">
+          <Routes>
         {/* ===== PUBLIC ===== */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -152,7 +166,11 @@ export default function App() {
 
         {/* ===== FALLBACK ===== */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          </Routes>
+        </main>
+
+        {!esRutaAuth && <Footer />}
+      </div>
     </ThemeProvider>
   );
 }

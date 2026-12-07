@@ -163,6 +163,7 @@ def listar_prestamos_admin(
     db: Session,
     estado: str | None = None,
     user_id: int | None = None,
+    documento: str | None = None,
     libro_id: int | None = None,
 ) -> list[dict]:
     """
@@ -179,6 +180,8 @@ def listar_prestamos_admin(
         q = q.filter(Prestamo.estado == estado)
     if user_id:
         q = q.filter(Prestamo.user_id == user_id)
+    if documento:
+        q = q.filter(User.documento.ilike(f"%{documento.strip()}%"))
     if libro_id:
         q = q.filter(Prestamo.libro_id == libro_id)
 
@@ -192,6 +195,7 @@ def listar_prestamos_admin(
                 "user_id": user.id,
                 "user_email": user.email,
                 "user_nombre": user.nombre,
+                "user_documento": user.documento,
                 "libro_id": libro.id,
                 "libro_titulo": libro.titulo,
                 "prestado_en": prestamo.prestado_en,

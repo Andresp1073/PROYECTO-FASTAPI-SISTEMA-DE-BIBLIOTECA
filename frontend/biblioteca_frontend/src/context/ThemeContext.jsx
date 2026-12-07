@@ -1,22 +1,29 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from "react";
 
 const ThemeContext = createContext();
 
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // ignore
+  }
+  return "light";
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("theme") || "light";
-  });
+  const [theme, setTheme] = useState(getInitialTheme);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);
-
-    // Ajustar el <body> para que el texto y el fondo sean legibles
-    document.body.classList.toggle("bg-dark", theme === "dark");
-    document.body.classList.toggle("text-light", theme === "dark");
-    document.body.classList.toggle("bg-light", theme === "light");
-    document.body.classList.toggle("text-dark", theme === "light");
-
-    localStorage.setItem("theme", theme);
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      // ignore
+    }
   }, [theme]);
 
   const toggleTheme = () => {
@@ -24,7 +31,7 @@ export function ThemeProvider({ children }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

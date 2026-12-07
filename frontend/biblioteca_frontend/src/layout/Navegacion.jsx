@@ -5,6 +5,23 @@ import { useState, useEffect, useCallback } from "react";
 import { getNotificacionesNoLeidas, getSolicitudesPendientes } from "../api/solicitudes.js";
 import { useTheme } from "../context/ThemeContext.jsx";
 
+const enlacesUsuario = [
+  { to: "/categorias", icon: "bi-tags", label: "Categorías" },
+  { to: "/libros", icon: "bi-book", label: "Libros" },
+  { to: "/prestamos", icon: "bi-journal-check", label: "Mis Préstamos" },
+  { to: "/notificaciones", icon: "bi-bell", label: "Notificaciones", badge: "notif" },
+];
+
+const enlacesAdmin = [
+  { to: "/admin", icon: "bi-speedometer2", label: "Panel", end: true },
+  { to: "/admin/categorias", icon: "bi-tags", label: "Categorías" },
+  { to: "/admin/libros", icon: "bi-book", label: "Libros" },
+  { to: "/admin/prestamos", icon: "bi-clipboard-check", label: "Préstamos" },
+  { to: "/admin/solicitudes", icon: "bi-envelope-check", label: "Solicitudes", badge: "solicitudes" },
+  { to: "/admin/usuarios", icon: "bi-people", label: "Usuarios" },
+  { to: "/admin/carga-masiva", icon: "bi-upload", label: "Carga Masiva" },
+];
+
 export default function Navegacion() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -15,7 +32,7 @@ export default function Navegacion() {
 
   const fetchCounts = useCallback(() => {
     if (!isAuthenticated) return;
-    
+
     if (user?.rol === "ADMIN") {
       getSolicitudesPendientes()
         .then((res) => setSolicitudesCount(res.length || 0))
@@ -39,20 +56,33 @@ export default function Navegacion() {
   if (!isAuthenticated) return null;
 
   const esAdmin = user?.rol === "ADMIN";
+  const enlaces = esAdmin ? enlacesAdmin : enlacesUsuario;
+  const nombre = user?.nombre ?? user?.email ?? "Usuario";
+  const inicial = String(nombre).trim().charAt(0).toUpperCase() || "U";
+  const rolLabel = esAdmin ? "Administrador" : "Usuario";
+
+  const contarBadge = (tipo) => {
+    if (tipo === "notif") return notifCount;
+    if (tipo === "solicitudes") return solicitudesCount;
+    return 0;
+  };
 
   const salir = async () => {
     await logout();
-    // Al cerrar sesión, forzamos que el siguiente login vaya a la página de inicio
-    // (evita volver a la última ruta protegida en la que estaba el usuario).
     navigate("/login", { replace: true, state: { from: "/" } });
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-primary border-bottom">
+    <nav className="app-navbar navbar navbar-expand-lg">
       <div className="container">
-        <Link className="navbar-brand fw-semibold" to="/">
-          <i className="bi bi-journal-bookmark-fill me-2" />
-          Biblioteca
+        <Link className="navbar-brand" to="/">
+          <span className="brand-mark">
+            <i className="bi bi-journal-bookmark-fill" />
+          </span>
+          <span className="brand-word">
+            Biblioteca
+            <small>Académica</small>
+          </span>
         </Link>
 
         <button
@@ -62,121 +92,54 @@ export default function Navegacion() {
           data-bs-target="#navMain"
           aria-controls="navMain"
           aria-expanded="false"
-          aria-label="Toggle navigation"
+          aria-label="Abrir menú"
         >
-          <span className="navbar-toggler-icon"></span>
+          <i className="bi bi-list fs-5" />
         </button>
 
         <div className="collapse navbar-collapse" id="navMain">
           <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-            {!esAdmin ? (
-              <>
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/categorias">
-                    <i className="bi bi-tags me-1" />
-                    Categorías
-                  </NavLink>
-                </li>
+            {enlaces.map((enlace) => {
+              const count = enlace.badge ? contarBadge(enlace.badge) : 0;
 
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/libros">
-                    <i className="bi bi-book me-1" />
-                    Libros
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/prestamos">
-                    <i className="bi bi-journal-check me-1" />
-                    Mis Préstamos
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/notificaciones">
-                    <i className="bi bi-bell me-1" />
-                    Notificaciones
-                    {notifCount > 0 && (
-                      <span className="badge bg-danger ms-1">{notifCount > 9 ? '9+' : notifCount}</span>
+              return (
+                <li className="nav-item" key={enlace.to}>
+                  <NavLink
+                    to={enlace.to}
+                    end={enlace.end}
+                    className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+                  >
+                    <i className={`bi ${enlace.icon}`} />
+                    {enlace.label}
+                    {count > 0 && (
+                      <span className="badge bg-danger ms-1">{count > 9 ? "9+" : count}</span>
                     )}
                   </NavLink>
                 </li>
-              </>
-            ) : (
-              <>
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin">
-                    <i className="bi bi-speedometer2 me-1" />
-                    Panel
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/categorias">
-                    <i className="bi bi-tags me-1" />
-                    Categorías
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/libros">
-                    <i className="bi bi-book me-1" />
-                    Libros
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/prestamos">
-                    <i className="bi bi-clipboard-check me-1" />
-                    Préstamos
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/solicitudes">
-                    <i className="bi bi-envelope-check me-1" />
-                    Solicitudes
-                    {solicitudesCount > 0 && (
-                      <span className="badge bg-danger ms-1">{solicitudesCount > 9 ? '9+' : solicitudesCount}</span>
-                    )}
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/usuarios">
-                    <i className="bi bi-people me-1" />
-                    Usuarios
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink className="nav-link text-white" to="/admin/carga-masiva">
-                    <i className="bi bi-upload me-1" />
-                    Carga Masiva
-                  </NavLink>
-                </li>
-              </>
-            )}
-
+              );
+            })}
           </ul>
 
-          <div className="d-flex align-items-center gap-2">
+          <div className="navbar-actions">
             <button
-              className="btn btn-outline-light btn-sm"
+              className="icon-btn"
               onClick={toggleTheme}
               title={theme === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
+              aria-label="Cambiar tema"
             >
-              <i className={`bi ${theme === "light" ? "bi-moon-fill" : "bi-sun-fill"}`} />
+              <i className={`bi ${theme === "light" ? "bi-moon-stars" : "bi-sun"}`} />
             </button>
 
-            <div className="text-white small d-none d-lg-block">
-              {user?.nombre ?? "Usuario"}{" "}
-              <span className="badge bg-light text-dark">{user?.rol ?? "—"}</span>
+            <div className="user-chip">
+              <span className="avatar">{inicial}</span>
+              <span className="meta d-none d-lg-flex">
+                <strong>{nombre}</strong>
+                <span>{rolLabel}</span>
+              </span>
             </div>
 
-            <button className="btn btn-outline-light btn-sm" onClick={salir}>
-              <i className="bi bi-box-arrow-right me-1" />
-              <span className="d-none d-md-inline">Salir</span>
+            <button className="icon-btn" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+              <i className="bi bi-box-arrow-right" />
             </button>
           </div>
         </div>

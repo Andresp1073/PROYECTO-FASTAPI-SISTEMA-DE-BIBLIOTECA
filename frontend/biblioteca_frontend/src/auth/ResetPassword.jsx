@@ -1,8 +1,9 @@
-// [MODIFICADO]
+// src/auth/ResetPassword.jsx
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { resetPassword as apiResetPassword } from "../api/auth.js";
 import Alerta from "../components/Alerta.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 
 function parseFastApiError(err) {
   const data = err?.response?.data;
@@ -62,10 +63,7 @@ export default function ResetPassword() {
 
     setCargando(true);
     try {
-      // IMPORTANTE:
-      // Ajustamos a { token, new_password } (común en backends FastAPI)
       await apiResetPassword({ token, new_password: newPassword });
-
       setOk("Contraseña actualizada correctamente. Ya puedes iniciar sesión.");
       setNewPassword("");
       setConfirm("");
@@ -77,83 +75,82 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-md-9 col-lg-6">
-        <div className="p-4 border rounded-3 bg-body-tertiary">
-          <h1 className="h4 mb-3">
-            <i className="bi bi-shield-lock me-2"></i>
-            Reset Password
-          </h1>
+    <AuthLayout
+      eyebrow="Nueva contraseña"
+      title="Restablecer contraseña"
+      subtitle="Define una nueva contraseña para tu cuenta."
+      points={[
+        { icon: "bi-key", text: "Elige una contraseña robusta y única" },
+        { icon: "bi-shield-check", text: "Tu acceso queda nuevamente seguro" },
+        { icon: "bi-box-arrow-in-right", text: "Inicia sesión al finalizar" },
+      ]}
+      footer={<Link to="/login" className="fw-semibold">Ir a iniciar sesión</Link>}
+    >
+      <Alerta mensaje={error} />
+      <Alerta type="success" mensaje={ok} />
 
-          <Alerta mensaje={error} />
-          <Alerta type="success" mensaje={ok} />
+      <form onSubmit={onSubmit}>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="reset-token">Token</label>
+          <div className="input-icon">
+            <i className="bi bi-key" />
+            <input
+              id="reset-token"
+              type="text"
+              className="form-control"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="Token del correo"
+            />
+          </div>
+          <div className="form-text mt-2">Normalmente viene en la URL: <code>?token=...</code></div>
+        </div>
 
-          <form onSubmit={onSubmit}>
-            <div className="mb-3">
-              <label className="form-label">Token</label>
-              <input
-                type="text"
-                className="form-control"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="token del email"
-              />
-              <div className="form-text text-secondary">
-                Normalmente viene en la URL: <code>?token=...</code>
-              </div>
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Nueva contraseña</label>
-              <input
-                type="password"
-                className="form-control"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Confirmar contraseña</label>
-              <input
-                type="password"
-                className="form-control"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-light w-100"
-              disabled={cargando}
-            >
-              {cargando ? (
-                <>
-                  <span
-                    className="spinner-border spinner-border-sm me-2"
-                    role="status"
-                    aria-hidden="true"
-                  ></span>
-                  Guardando...
-                </>
-              ) : (
-                "Restablecer contraseña"
-              )}
-            </button>
-          </form>
-
-          <div className="mt-3 text-center">
-            <Link to="/login" className="link-secondary">
-              Ir a Login
-            </Link>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="reset-pass">Nueva contraseña</label>
+          <div className="input-icon">
+            <i className="bi bi-lock" />
+            <input
+              id="reset-pass"
+              type="password"
+              className="form-control"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="new-password"
+            />
           </div>
         </div>
-      </div>
-    </div>
+
+        <div className="mb-3">
+          <label className="form-label" htmlFor="reset-confirm">Confirmar contraseña</label>
+          <div className="input-icon">
+            <i className="bi bi-lock-fill" />
+            <input
+              id="reset-confirm"
+              type="password"
+              className="form-control"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="new-password"
+            />
+          </div>
+        </div>
+
+        <button type="submit" className="btn btn-primary w-100 btn-lg mt-2" disabled={cargando}>
+          {cargando ? (
+            <>
+              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+              Guardando...
+            </>
+          ) : (
+            <>
+              Restablecer contraseña <i className="bi bi-check2 ms-1" />
+            </>
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

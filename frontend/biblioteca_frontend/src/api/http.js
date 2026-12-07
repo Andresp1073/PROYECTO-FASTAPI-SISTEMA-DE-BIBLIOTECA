@@ -15,8 +15,13 @@ export function getAccessTokenMemory() {
   return accessTokenMemory;
 }
 
+const apiHost =
+  typeof window !== "undefined" && window.location.hostname
+    ? window.location.hostname
+    : "localhost";
+
 const http = axios.create({
-  baseURL: "http://localhost:8000",
+  baseURL: `http://${apiHost}:8000`,
   withCredentials: true, // ✅ refreshtoken cookie HttpOnly
 });
 
@@ -42,8 +47,15 @@ http.interceptors.response.use(
     if (original?._retry) return Promise.reject(err);
     original._retry = true;
 
-    // si el 401 viene del refresh, no reintentar
-    if (original?.url?.includes("/auth/refresh")) {
+    // los endpoints de autenticación no deben disparar refresh
+    const authUrl = original?.url || "";
+    if (
+      authUrl.includes("/auth/login") ||
+      authUrl.includes("/auth/register") ||
+      authUrl.includes("/auth/refresh") ||
+      authUrl.includes("/auth/forgot") ||
+      authUrl.includes("/auth/reset")
+    ) {
       return Promise.reject(err);
     }
 

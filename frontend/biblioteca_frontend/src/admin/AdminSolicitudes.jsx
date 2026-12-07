@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getSolicitudesPendientes, aprobarSolicitud, rechazarSolicitud } from "../api/solicitudes.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Spinner from "../components/Spinner.jsx";
 
 function parseFastApiError(err) {
@@ -24,8 +23,6 @@ function fmtFecha(value) {
   return s;}
 
 export default function AdminSolicitudes() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -86,38 +83,35 @@ export default function AdminSolicitudes() {
   }, []);
 
   return (
-    <div className="container py-4">
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button className="btn btn-outline-dark btn-sm" onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
+    <div className="container page">
+      <PageHeader
+        icon="bi-journal-plus"
+        title="Solicitudes de préstamo"
+        badge={items.length > 0 ? `${items.length} pendientes` : null}
+        subtitle="Aprueba o rechaza las solicitudes enviadas por los usuarios."
+        backTo="/admin"
+        actions={
+          <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+            <i className="bi bi-arrow-clockwise me-2" />
+            Recargar
           </button>
-          <h3 className="m-0">
-            <i className="bi bi-journal-plus me-2" />
-            Solicitudes de Préstamo
-          </h3>
-        </div>
-
-        <button className="btn btn-outline-dark" onClick={cargar} disabled={cargando}>
-          <i className="bi bi-arrow-clockwise me-2" />
-          Recargar
-        </button>
-      </div>
+        }
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
+      <div className="table-card">
         {cargando ? (
           <Spinner texto="Cargando solicitudes..." />
         ) : items.length === 0 ? (
-          <div className="text-center text-secondary py-4">
-            <i className="bi bi-check-circle fs-1 d-block mb-2"></i>
+          <div className="text-center text-body-secondary py-5">
+            <i className="bi bi-check-circle fs-1 d-block mb-2 text-success"></i>
             No hay solicitudes pendientes
           </div>
         ) : (
           <div className="table-responsive">
-            <table className={`table ${theme === "dark" ? "table-dark" : "table-striped"} table-hover align-middle`}>
+            <table className="table table-hover align-middle">
               <thead>
                 <tr>
                   <th>Usuario</th>
@@ -173,10 +167,10 @@ export default function AdminSolicitudes() {
         <div className="modal d-block" style={{zIndex: 1056}} tabIndex="-1" role="dialog">
           <div className="modal-backdrop show" style={{zIndex: 1055}} onClick={() => setRechazoModal(null)} />
           <div className="modal-dialog modal-dialog-centered" style={{zIndex: 1057}} role="document">
-            <div className="modal-content bg-dark text-light border">
+            <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title">Rechazar Solicitud</h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setRechazoModal(null)} />
+                <h5 className="modal-title">Rechazar solicitud</h5>
+                <button type="button" className="btn-close" onClick={() => setRechazoModal(null)} />
               </div>
               <div className="modal-body">
                 <label className="form-label">Motivo del rechazo (opcional)</label>
@@ -189,7 +183,7 @@ export default function AdminSolicitudes() {
                 />
               </div>
               <div className="modal-footer">
-                <button className="btn btn-outline-dark" onClick={() => setRechazoModal(null)}>
+                <button className="btn btn-outline-secondary" onClick={() => setRechazoModal(null)}>
                   Cancelar
                 </button>
                 <button className="btn btn-danger" onClick={handleRechazar}>

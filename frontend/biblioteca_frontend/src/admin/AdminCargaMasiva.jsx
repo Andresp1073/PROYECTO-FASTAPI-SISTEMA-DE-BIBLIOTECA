@@ -1,10 +1,11 @@
 // src/admin/AdminCargaMasiva.jsx
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import { bulkLibrosCsv } from "../api/bulk.js";
-import { useTheme } from "../context/ThemeContext.jsx";
+
 import Alerta from "../components/Alerta.jsx";
 import Spinner from "../components/Spinner.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 function parseFastApiError(err) {
   const status = err?.response?.status;
@@ -221,8 +222,7 @@ function extraerReporteBackend(res) {
 }
 
 export default function AdminCargaMasiva() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
+
   const [file, setFile] = useState(null);
   const [analisis, setAnalisis] = useState(null);
 
@@ -254,7 +254,7 @@ export default function AdminCargaMasiva() {
     try {
       const a = await analizarCsv(f);
       setAnalisis(a);
-    } catch (e) {
+    } catch {
       setError("No se pudo leer el CSV localmente. Verifica el archivo.");
     }
   };
@@ -287,23 +287,18 @@ export default function AdminCargaMasiva() {
   };
 
   return (
-    <div className="container py-4">
-<div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button className="btn btn-outline-dark btn-sm" onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
-          </button>
-          <h3 className="m-0">
-            <i className="bi bi-upload me-2" />
-            Carga Masiva de Libros (CSV)
-          </h3>
-        </div>
-      </div>
+    <div className="container page">
+      <PageHeader
+        icon="bi-upload"
+        title="Carga masiva de libros"
+        subtitle="Importa un archivo CSV y revisa el resultado del procesamiento."
+        backTo="/admin"
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
+      <div className="surface surface-pad">
         <label className="form-label">Archivo CSV</label>
         <input
           type="file"
@@ -320,21 +315,21 @@ export default function AdminCargaMasiva() {
 
             <div className="row g-2">
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">Filas (sin header)</div>
                   <div className="fs-5 fw-semibold">{resumenLocal.total}</div>
                 </div>
               </div>
 
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">ISBN duplicados en el CSV</div>
                   <div className="fs-5 fw-semibold">{resumenLocal.dupCount}</div>
                 </div>
               </div>
 
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">Filas sin ISBN</div>
                   <div className="fs-5 fw-semibold">{resumenLocal.sinIsbn}</div>
                 </div>
@@ -349,7 +344,7 @@ export default function AdminCargaMasiva() {
                 </div>
 
                 <div className="table-responsive">
-                  <table className="table table-dark table-hover align-middle">
+                  <table className="table table-hover align-middle">
                     <thead>
                       <tr>
                         <th>ISBN</th>
@@ -387,7 +382,7 @@ export default function AdminCargaMasiva() {
           </div>
         )}
 
-        <button className="btn btn-light mt-3" onClick={subir} disabled={cargando}>
+        <button className="btn btn-primary mt-3" onClick={subir} disabled={cargando}>
           <i className="bi bi-cloud-arrow-up me-2" />
           Subir y procesar
         </button>
@@ -405,21 +400,21 @@ export default function AdminCargaMasiva() {
 
             <div className="row g-2">
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">Total</div>
                   <div className="fs-5 fw-semibold">{reporte.total ?? "—"}</div>
                 </div>
               </div>
 
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">Importados</div>
                   <div className="fs-5 fw-semibold">{reporte.inserted ?? "—"}</div>
                 </div>
               </div>
 
               <div className="col-12 col-md-4">
-                <div className="p-3 border rounded bg-dark">
+                <div className="p-3 border rounded bg-body-tertiary">
                   <div className="text-secondary small">No importados</div>
                   <div className="fs-5 fw-semibold">{reporte.failed ?? "—"}</div>
                 </div>
@@ -434,7 +429,7 @@ export default function AdminCargaMasiva() {
                 </div>
 
                 <div className="table-responsive">
-                  <table className="table table-dark table-hover align-middle">
+                  <table className="table table-hover align-middle">
                     <thead>
                       <tr>
                         <th style={{ width: 90 }}>Fila</th>
@@ -459,7 +454,7 @@ export default function AdminCargaMasiva() {
             {/* Siempre mostramos raw por si tu backend devuelve otra forma */}
             <details className="mt-3">
               <summary className="text-secondary">Ver respuesta completa del backend</summary>
-              <pre className="bg-dark text-light p-3 rounded border mt-2 mb-0" style={{ whiteSpace: "pre-wrap" }}>
+              <pre className="code-block mt-2 mb-0">
                 {JSON.stringify(reporte.raw, null, 2)}
               </pre>
             </details>
@@ -470,7 +465,7 @@ export default function AdminCargaMasiva() {
         {!reporte && resultado && (
           <details className="mt-4">
             <summary className="text-secondary">Ver respuesta del backend</summary>
-            <pre className="bg-dark text-light p-3 rounded border mt-2 mb-0" style={{ whiteSpace: "pre-wrap" }}>
+            <pre className="code-block mt-2 mb-0">
               {JSON.stringify(resultado, null, 2)}
             </pre>
           </details>

@@ -1,4 +1,5 @@
 // src/context/AuthContext.jsx
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import http, { setAccessTokenMemory, clearAccessTokenMemory } from "../api/http.js";
 
@@ -85,7 +86,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await http.post("/auth/logout");
-    } catch (_) {
+    } catch {
       // ignore
     } finally {
       clearAuth();
@@ -98,7 +99,7 @@ export function AuthProvider({ children }) {
       try {
         await refresh();
         await loadMe();
-      } catch (_) {
+      } catch {
         clearAuth();
       } finally {
         setBooting(false);

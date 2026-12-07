@@ -1,18 +1,17 @@
 // src/auth/Login.jsx
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { login, parseFastApiError } = useAuth();
-  const { theme, toggleTheme } = useTheme();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verPassword, setVerPassword] = useState(false);
 
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -23,10 +22,7 @@ export default function Login() {
     setCargando(true);
 
     try {
-      // ✅ login devuelve el user ya cargado
-      const { me } = await login({ email, password });
-
-      // Siempre ir al home luego de iniciar sesión (no redirigir al panel admin automáticamente).
+      await login({ email, password });
       navigate("/", { replace: true });
     } catch (err) {
       const msg =
@@ -40,59 +36,87 @@ export default function Login() {
   };
 
   return (
-    <div className="container py-5" style={{ maxWidth: 520 }}>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">
-          <i className="bi bi-box-arrow-in-right me-2" />
-          Biblioteca Académica
-        </h1>
-        <button
-          className="btn btn-outline-primary btn-sm"
-          onClick={toggleTheme}
-          title={theme === "light" ? "Modo oscuro" : "Modo claro"}
-        >
-          <i className={`bi ${theme === "light" ? "bi-moon-fill" : "bi-sun-fill"}`} />
-        </button>
-      </div>
-
+    <AuthLayout
+      eyebrow="Bienvenido de nuevo"
+      title="Inicia sesión"
+      subtitle="Accede con tu correo institucional para continuar."
+      footer={
+        <>
+          ¿Aún no tienes cuenta?{" "}
+          <Link to="/register" className="fw-semibold">Crear cuenta</Link>
+        </>
+      }
+    >
       <Alerta mensaje={error} />
 
-      <form onSubmit={onSubmit} className="p-4 border rounded-3 bg-body">
-        <h5 className="mb-4 text-center">Iniciar Sesión</h5>
-        
-        <label className="form-label">Email</label>
-        <input
-          type="email"
-          className="form-control"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          required
-        />
-
-        <label className="form-label mt-3">Contraseña</label>
-        <input
-          type="password"
-          className="form-control"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-
-        <button className="btn btn-primary w-100 mt-4" disabled={cargando}>
-          {cargando ? "Ingresando..." : "Entrar"}
-        </button>
-
-        <div className="d-flex justify-content-between mt-3 small">
-          <Link to="/register" className="text-decoration-none">
-            Crear cuenta
-          </Link>
-          <Link to="/forgot-password" className="text-decoration-none">
-            ¿Olvidaste tu contraseña?
-          </Link>
+      <form onSubmit={onSubmit}>
+        <div className="mb-3">
+          <label className="form-label" htmlFor="login-email">Correo electrónico</label>
+          <div className="input-icon">
+            <i className="bi bi-envelope" />
+            <input
+              id="login-email"
+              type="email"
+              className="form-control"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu@correo.com"
+              autoComplete="email"
+              required
+            />
+          </div>
         </div>
+
+        <div className="mb-2">
+          <div className="d-flex justify-content-between align-items-center">
+            <label className="form-label mb-0" htmlFor="login-password">Contraseña</label>
+            <Link to="/forgot-password" className="small fw-semibold">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+          <div className="input-icon mt-2 position-relative">
+            <i className="bi bi-lock" />
+            <input
+              id="login-password"
+              type={verPassword ? "text" : "password"}
+              className="form-control pe-5"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              className="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-1 border-0 text-body-secondary"
+              onClick={() => setVerPassword((v) => !v)}
+              aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              <i className={`bi ${verPassword ? "bi-eye-slash" : "bi-eye"}`} />
+            </button>
+          </div>
+        </div>
+
+        <button className="btn btn-primary w-100 btn-lg mt-4" disabled={cargando}>
+          {cargando ? (
+            <>
+              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+              Ingresando...
+            </>
+          ) : (
+            <>
+              Entrar <i className="bi bi-arrow-right ms-1" />
+            </>
+          )}
+        </button>
       </form>
-    </div>
+
+      <div className="auth-divider">o</div>
+
+      <Link to="/" className="btn btn-outline-primary w-100">
+        <i className="bi bi-house me-2" />
+        Volver al inicio
+      </Link>
+    </AuthLayout>
   );
 }

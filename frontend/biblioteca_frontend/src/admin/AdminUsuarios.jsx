@@ -1,9 +1,9 @@
 // src/admin/AdminUsuarios.jsx
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import { getUsers, updateUser, resetUserPassword } from "../api/users.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Spinner from "../components/Spinner.jsx";
 
 function parseFastApiError(err) {
@@ -28,8 +28,6 @@ function normalizarListado(data) {
 }
 
 export default function AdminUsuarios() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
   const [cargando, setCargando] = useState(true);
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
@@ -151,43 +149,40 @@ export default function AdminUsuarios() {
   };
 
   return (
-    <div className="container py-4">
-<div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`} onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
-          </button>
-          <h3 className="m-0">
-            <i className="bi bi-people me-2" />
-            Admin Usuarios
-          </h3>
-        </div>
-
-        <div className="d-flex gap-2">
-          <input
-            className="form-control"
-            style={{ maxWidth: 340 }}
-            placeholder="Buscar por nombre/email/rol…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-
-          <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"}`} onClick={cargar} disabled={cargando}>
-            <i className="bi bi-arrow-clockwise me-2" />
-            Recargar
-          </button>
-        </div>
-      </div>
+    <div className="container page">
+      <PageHeader
+        icon="bi-people"
+        title="Usuarios"
+        subtitle="Administra cuentas, roles y accesos del sistema."
+        backTo="/admin"
+        actions={
+          <>
+            <div className="input-icon" style={{ minWidth: 260 }}>
+              <i className="bi bi-search" />
+              <input
+                className="form-control"
+                placeholder="Buscar por nombre, email o rol..."
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+              <i className="bi bi-arrow-clockwise me-2" />
+              Recargar
+            </button>
+          </>
+        }
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
+      <div className="table-card">
         {cargando ? (
           <Spinner texto="Cargando..." />
         ) : (
           <div className="table-responsive">
-            <table className={`table ${theme === "dark" ? "table-dark" : "table-striped"} table-hover align-middle`}>
+            <table className="table table-hover align-middle">
 <thead>
                 <tr>
                   <th style={{ width: 90 }}>ID</th>
@@ -197,7 +192,7 @@ export default function AdminUsuarios() {
                   <th style={{ width: 120 }}>Rol</th>
                   <th style={{ width: 100 }}>Activo</th>
                   <th style={{ width: 160 }}>Email verificado</th>
-                  <th style={{ width: 220 }} className="text-end"></th>
+                  <th style={{ width: 110 }} className="text-end"></th>
                 </tr>
               </thead>
 
@@ -236,14 +231,24 @@ export default function AdminUsuarios() {
                       </td>
 
                       <td className="text-end">
-                        <button className="btn btn-sm btn-outline-info me-2" onClick={() => abrirEditar(u)}>
-                          <i className="bi bi-pencil me-1" />
-                          Editar
-                        </button>
-                        <button className="btn btn-sm btn-outline-warning" onClick={() => abrirReset(u)}>
-                          <i className="bi bi-key me-1" />
-                          Reset pass
-                        </button>
+                        <div className="d-flex gap-2 justify-content-end flex-nowrap">
+                          <button
+                            className="btn btn-sm btn-outline-info btn-icon"
+                            onClick={() => abrirEditar(u)}
+                            title="Editar usuario"
+                            aria-label="Editar usuario"
+                          >
+                            <i className="bi bi-pencil" />
+                          </button>
+                          <button
+                            className="btn btn-sm btn-outline-warning btn-icon"
+                            onClick={() => abrirReset(u)}
+                            title="Restablecer contraseña"
+                            aria-label="Restablecer contraseña"
+                          >
+                            <i className="bi bi-key" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -267,10 +272,10 @@ export default function AdminUsuarios() {
         <div className="modal d-block" style={{zIndex: 1056}} tabIndex="-1" role="dialog">
           <div className="modal-backdrop show" style={{zIndex: 1055}} onClick={cerrarEditar} />
           <div className="modal-dialog modal-dialog-centered modal-lg" style={{zIndex: 1057}}>
-            <div className="modal-content bg-dark text-light border">
+            <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">Editar usuario #{edit.id}</h5>
-                <button type="button" className="btn-close btn-close-white" onClick={cerrarEditar} />
+                <button type="button" className="btn-close" onClick={cerrarEditar} />
               </div>
 
 <div className="modal-body">
@@ -342,10 +347,10 @@ export default function AdminUsuarios() {
               </div>
 
               <div className="modal-footer">
-                <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-secondary"}`} onClick={cerrarEditar}>
+                <button className="btn btn-outline-secondary" onClick={cerrarEditar}>
                   Cancelar
                 </button>
-                <button className="btn btn-light" onClick={guardarEdicion}>
+                <button className="btn btn-primary" onClick={guardarEdicion}>
                   Guardar
                 </button>
               </div>
@@ -359,17 +364,17 @@ export default function AdminUsuarios() {
         <div className="modal d-block" style={{zIndex: 1056}} tabIndex="-1" role="dialog">
           <div className="modal-backdrop show" style={{zIndex: 1055}} onClick={cerrarReset} />
           <div className="modal-dialog modal-dialog-centered" style={{zIndex: 1057}}>
-            <div className="modal-content bg-dark text-light border">
+            <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">
-                  Reset password — Usuario #{resetTarget.id}
+                  Restablecer contraseña — Usuario #{resetTarget.id}
                 </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={cerrarReset} />
+                <button type="button" className="btn-close" onClick={cerrarReset} />
               </div>
 
               <div className="modal-body">
                 <div className="text-secondary small mb-2">
-                  Email: <span className="text-light">{resetTarget.email ?? "—"}</span>
+                  Email: <span className="fw-semibold text-body">{resetTarget.email ?? "—"}</span>
                 </div>
 
                 <label className="form-label">Nueva contraseña</label>
@@ -383,11 +388,11 @@ export default function AdminUsuarios() {
               </div>
 
               <div className="modal-footer">
-                <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-secondary"}`} onClick={cerrarReset}>
+                <button className="btn btn-outline-secondary" onClick={cerrarReset}>
                   Cancelar
                 </button>
-                <button className="btn btn-warning" onClick={doReset}>
-                  Resetear
+                <button className="btn btn-primary" onClick={doReset}>
+                  Restablecer
                 </button>
               </div>
             </div>

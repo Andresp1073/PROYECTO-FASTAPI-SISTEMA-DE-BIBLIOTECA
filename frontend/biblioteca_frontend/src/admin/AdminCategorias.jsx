@@ -1,15 +1,14 @@
-// [MODIFICADO]
+// src/admin/AdminCategorias.jsx
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   getCategorias,
   crearCategoria,
   actualizarCategoria,
   eliminarCategoria,
 } from "../api/categorias.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
 import Spinner from "../components/Spinner.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 function parseFastApiError(err) {
   const data = err?.response?.data;
@@ -22,8 +21,6 @@ function parseFastApiError(err) {
 }
 
 export default function AdminCategorias() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
 
@@ -110,27 +107,27 @@ export default function AdminCategorias() {
   };
 
   return (
-    <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`} onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
+    <div className="container page">
+      <PageHeader
+        icon="bi-tags"
+        title="Categorías"
+        subtitle="Crea, edita y elimina las categorías del catálogo."
+        backTo="/admin"
+        actions={
+          <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+            <i className="bi bi-arrow-clockwise me-2" />
+            Recargar
           </button>
-          <h3 className="m-0">
-            <i className="bi bi-tags me-2" />
-            Admin Categorías
-          </h3>
-        </div>
-        <button className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"}`} onClick={cargar}>
-          <i className="bi bi-arrow-clockwise me-2" />
-          Recargar
-        </button>
-      </div>
+        }
+      />
 
       <div className="row g-4">
-        <div className="col-lg-4">
-          <div className="p-4 border rounded bg-body">
-            <h5 className="mb-3">{editando ? "Editar categoría" : "Nueva categoría"}</h5>
+        <div className="col-12 col-lg-4">
+          <div className="surface surface-pad">
+            <h2 className="section-title mb-3">
+              <i className={`bi ${editando ? "bi-pencil-square" : "bi-plus-circle"} me-2`} />
+              {editando ? "Editar categoría" : "Nueva categoría"}
+            </h2>
 
             <Alerta mensaje={error} />
             <Alerta type="success" mensaje={ok} />
@@ -150,12 +147,12 @@ export default function AdminCategorias() {
                 />
               </div>
 
-              <button className={`btn ${theme === "dark" ? "btn-warning" : "btn-primary"} w-100`}>
-                {editando ? "Actualizar" : "Crear"}
+              <button className="btn btn-primary w-100">
+                {editando ? "Actualizar" : "Crear categoría"}
               </button>
 
               {editando && (
-                <button type="button" className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-secondary"} w-100 mt-2`} onClick={limpiar}>
+                <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={limpiar}>
                   Cancelar
                 </button>
               )}
@@ -163,32 +160,32 @@ export default function AdminCategorias() {
           </div>
         </div>
 
-        <div className="col-lg-8">
-          <div className="p-4 border rounded bg-body">
+        <div className="col-12 col-lg-8">
+          <div className="table-card">
             {cargando ? (
               <Spinner texto="Cargando..." />
             ) : (
               <div className="table-responsive">
-                <table className={`table ${theme === "dark" ? "table-dark" : "table-striped"} table-hover align-middle`}>
+                <table className="table table-hover align-middle">
                   <thead>
                     <tr>
                       <th>ID</th>
                       <th>Nombre</th>
                       <th>Descripción</th>
-                      <th width="140"></th>
+                      <th width="140" className="text-end"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((cat) => (
                       <tr key={cat.id}>
-                        <td>{cat.id}</td>
+                        <td className="text-body-secondary">{cat.id}</td>
                         <td className="fw-semibold">{cat.nombre}</td>
-                        <td>{cat.descripcion || "-"}</td>
+                        <td className="text-body-secondary">{cat.descripcion || "—"}</td>
                         <td className="text-end">
-                          <button className={`btn btn-sm ${theme === "dark" ? "btn-outline-light" : "btn-outline-primary"} me-2`} onClick={() => onEditar(cat)}>
+                          <button className="btn btn-sm btn-outline-primary me-2" onClick={() => onEditar(cat)} title="Editar">
                             <i className="bi bi-pencil" />
                           </button>
-                          <button className="btn btn-sm btn-outline-danger" onClick={() => onEliminar(cat.id)}>
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => onEliminar(cat.id)} title="Eliminar">
                             <i className="bi bi-trash" />
                           </button>
                         </td>
@@ -197,7 +194,7 @@ export default function AdminCategorias() {
 
                     {items.length === 0 && (
                       <tr>
-                        <td colSpan="4" className="text-center text-secondary py-4">
+                        <td colSpan="4" className="text-center text-body-secondary py-4">
                           Sin categorías
                         </td>
                       </tr>

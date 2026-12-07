@@ -10,8 +10,8 @@ export default function RutaProtegida({ children, adminOnly = false }) {
   // ✅ Nunca devolver null (pantalla vacía)
   if (booting) {
     return (
-      <div className="container py-5">
-        <div className="p-4 border rounded-3 bg-body-tertiary">
+      <div className="container page">
+        <div className="surface surface-pad">
           <Spinner texto="Cargando sesión..." />
         </div>
       </div>
@@ -26,8 +26,8 @@ export default function RutaProtegida({ children, adminOnly = false }) {
   // Logueado pero user aún no cargó (raro, pero posible)
   if (!user) {
     return (
-      <div className="container py-5">
-        <div className="p-4 border rounded-3 bg-body-tertiary">
+      <div className="container page">
+        <div className="surface surface-pad">
           <Spinner texto="Cargando usuario..." />
         </div>
       </div>

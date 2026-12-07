@@ -49,6 +49,7 @@ class PrestamoAdminRead(BaseModel):
     user_id: int
     user_email: str
     user_nombre: str
+    user_documento: str | None = None
     libro_id: int
     libro_titulo: str
     prestado_en: datetime

@@ -1,9 +1,9 @@
 // src/admin/AdminPrestamos.jsx
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import { getPrestamos, devolverPrestamo, crearPrestamoAdmin, buscarUsuarios, getLibrosDisponibles } from "../api/prestamos.js";
-import { useTheme } from "../context/ThemeContext.jsx";
 import Alerta from "../components/Alerta.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 import Spinner from "../components/Spinner.jsx";
 
 function parseFastApiError(err) {
@@ -34,8 +34,6 @@ function fmt(value) {
 }
 
 export default function AdminPrestamos() {
-  const navigate = useNavigate();
-  const { theme } = useTheme();
   const [cargando, setCargando] = useState(true);
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
@@ -52,27 +50,30 @@ export default function AdminPrestamos() {
   const [creandoPrestamo, setCreandoPrestamo] = useState(false);
 
   // ✅ Por defecto: Prestados
-  const [tab, setTab] = useState("PRESTADO"); // PRESTADO | DEVUELTO | TODOS
+  const [tab, setTab] = useState("ACTIVO"); // ACTIVO | DEVUELTO | TODOS
+  const [pagina, setPagina] = useState(1);
+
+  const POR_PAGINA = 8;
 
   // filtros query (opcionales)
-  const [userId, setUserId] = useState("");
+  const [documento, setDocumento] = useState("");
   const [libroId, setLibroId] = useState("");
 
   const params = useMemo(() => {
     const p = {};
     if (tab !== "TODOS") p.estado = tab; // backend: estado en query
-    if (userId.trim()) p.user_id = Number(userId);
+    if (documento.trim()) p.documento = documento.trim();
     if (libroId.trim()) p.libro_id = Number(libroId);
     return p;
-  }, [tab, userId, libroId]);
+  }, [tab, documento, libroId]);
 
   const cargar = async () => {
     setCargando(true);
     setError("");
-    setOk("");
     try {
       const data = await getPrestamos(params);
       setItems(normalizarListado(data));
+      setPagina(1);
     } catch (err) {
       setError(parseFastApiError(err));
     } finally {
@@ -91,7 +92,7 @@ export default function AdminPrestamos() {
   };
 
   const limpiarFiltros = () => {
-    setUserId("");
+    setDocumento("");
     setLibroId("");
     // no cambiamos tab
     setTimeout(() => cargar(), 0);
@@ -178,74 +179,79 @@ export default function AdminPrestamos() {
     buscarLibrosFn();
   };
 
+  const totalPaginas = Math.max(1, Math.ceil(items.length / POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const inicio = (paginaActual - 1) * POR_PAGINA;
+  const visibles = items.slice(inicio, inicio + POR_PAGINA);
+
   return (
-    <div className="container py-4">
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <div className="d-flex align-items-center gap-2">
-          <button className="btn btn-outline-dark btn-sm" onClick={() => navigate("/admin")}>
-            <i className="bi bi-arrow-left" />
-          </button>
-          <h3 className="m-0">
-            <i className="bi bi-clipboard-check me-2" />
-            Prestamos (Admin)
-          </h3>
-        </div>
-
-        <button className="btn btn-outline-dark" onClick={cargar} disabled={cargando}>
-          <i className="bi bi-arrow-clockwise me-2" />
-          Recargar
-        </button>
-
-        <button className="btn btn-primary" onClick={abrirNuevo}>
-          <i className="bi bi-plus-circle me-2" />
-          Nuevo Préstamo
-        </button>
-      </div>
+    <div className="container page">
+      <PageHeader
+        icon="bi-clipboard-check"
+        title="Préstamos"
+        subtitle="Registra, filtra y cierra préstamos de libros."
+        backTo="/admin"
+        actions={
+          <>
+            <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+              <i className="bi bi-arrow-clockwise me-2" />
+              Recargar
+            </button>
+            <button className="btn btn-primary" onClick={abrirNuevo}>
+              <i className="bi bi-plus-circle me-2" />
+              Nuevo préstamo
+            </button>
+          </>
+        }
+      />
 
       <Alerta mensaje={error} />
       <Alerta type="success" mensaje={ok} />
 
       <div className="d-flex gap-2 mb-3 flex-wrap">
         <button
-          className={`btn btn-sm ${tab === "PRESTADO" ? "btn-light" : "btn-outline-dark"}`}
-          onClick={() => setTab("PRESTADO")}
+          className={`btn btn-sm ${tab === "ACTIVO" ? "btn-primary" : "btn-outline-primary"}`}
+          onClick={() => { setTab("ACTIVO"); setPagina(1); }}
         >
           <i className="bi bi-journal-arrow-up me-1" />
           Prestados
         </button>
 
         <button
-          className={`btn btn-sm ${tab === "DEVUELTO" ? "btn-light" : "btn-outline-dark"}`}
-          onClick={() => setTab("DEVUELTO")}
+          className={`btn btn-sm ${tab === "DEVUELTO" ? "btn-primary" : "btn-outline-primary"}`}
+          onClick={() => { setTab("DEVUELTO"); setPagina(1); }}
         >
           <i className="bi bi-check2-circle me-1" />
           Devueltos
         </button>
 
         <button
-          className={`btn btn-sm ${tab === "TODOS" ? "btn-light" : "btn-outline-dark"}`}
-          onClick={() => setTab("TODOS")}
+          className={`btn btn-sm ${tab === "TODOS" ? "btn-primary" : "btn-outline-primary"}`}
+          onClick={() => { setTab("TODOS"); setPagina(1); }}
         >
           <i className="bi bi-list-ul me-1" />
           Todos
         </button>
       </div>
 
-      <form onSubmit={aplicarFiltros} className="p-3 border rounded bg-body-tertiary mb-3">
+      <form onSubmit={aplicarFiltros} className="filter-card mb-3">
         <div className="row g-2 align-items-end">
           <div className="col-12 col-md-3">
-            <label className="form-label">user_id (opcional)</label>
-            <input
-              className="form-control"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              placeholder="Ej: 3"
-              inputMode="numeric"
-            />
+            <label className="form-label">Documento del usuario</label>
+            <div className="input-icon">
+              <i className="bi bi-person-vcard" />
+              <input
+                className="form-control"
+                value={documento}
+                onChange={(e) => setDocumento(e.target.value)}
+                placeholder="Buscar por número de documento"
+                inputMode="numeric"
+              />
+            </div>
           </div>
 
           <div className="col-12 col-md-3">
-            <label className="form-label">libro_id (opcional)</label>
+            <label className="form-label">ID del libro (opcional)</label>
             <input
               className="form-control"
               value={libroId}
@@ -256,11 +262,11 @@ export default function AdminPrestamos() {
           </div>
 
           <div className="col-12 col-md-6 d-flex gap-2">
-            <button className="btn btn-light" type="submit" disabled={cargando}>
+            <button className="btn btn-primary" type="submit" disabled={cargando}>
               <i className="bi bi-funnel me-2" />
               Aplicar
             </button>
-            <button className="btn btn-outline-dark" type="button" onClick={limpiarFiltros} disabled={cargando}>
+            <button className="btn btn-outline-secondary" type="button" onClick={limpiarFiltros} disabled={cargando}>
               <i className="bi bi-x-circle me-2" />
               Limpiar
             </button>
@@ -268,12 +274,12 @@ export default function AdminPrestamos() {
         </div>
       </form>
 
-      <div className="p-4 border rounded bg-body-tertiary">
+      <div className="table-card">
         {cargando ? (
-          <Spinner texto="Cargando prestamos..." />
+          <Spinner texto="Cargando préstamos..." />
         ) : (
           <div className="table-responsive">
-            <table className={`table ${theme === "dark" ? "table-dark" : "table-striped"} table-hover align-middle`}>
+            <table className="table table-hover align-middle">
               <thead>
                 <tr>
                   <th style={{ width: 90 }}>ID</th>
@@ -287,13 +293,14 @@ export default function AdminPrestamos() {
               </thead>
 
               <tbody>
-                {items.map((p) => {
+                {visibles.map((p) => {
                   const estadoRaw = String(p.estado ?? "").toUpperCase();
                   const estaDevuelto =
                     estadoRaw === "DEVUELTO" ||
                     Boolean(p.devuelto_en || p.fecha_devolucion || p.devuelto_at);
 
-                  const estado = estadoRaw || (estaDevuelto ? "DEVUELTO" : "PRESTADO");
+                  const estado = estadoRaw || (estaDevuelto ? "DEVUELTO" : "ACTIVO");
+                  const estadoLabel = estado === "ACTIVO" ? "PRESTADO" : estado;
 
                   const usuarioLabel =
                     p.usuario?.email ||
@@ -316,7 +323,13 @@ export default function AdminPrestamos() {
                   return (
                     <tr key={p.id}>
                       <td className="text-secondary">{p.id}</td>
-                      <td className="fw-semibold">{usuarioLabel}</td>
+                      <td>
+                        <div className="fw-semibold">{usuarioLabel}</div>
+                        <div className="small text-secondary">
+                          Documento: {p.user_documento ?? "—"} | User ID:{" "}
+                          {p.user_id ?? p.usuario?.id ?? "—"}
+                        </div>
+                      </td>
                       <td>
                         <div className="fw-semibold">{libroLabel}</div>
                         <div className="small text-secondary">
@@ -328,7 +341,7 @@ export default function AdminPrestamos() {
                       <td className="text-secondary">{devuelto}</td>
                       <td>
                         <span className={`badge ${estado === "DEVUELTO" ? "text-bg-secondary" : "text-bg-warning"}`}>
-                          {estado}
+                          {estadoLabel}
                         </span>
                       </td>
                       <td className="text-end">
@@ -345,7 +358,7 @@ export default function AdminPrestamos() {
                   );
                 })}
 
-                {items.length === 0 && (
+                {visibles.length === 0 && (
                   <tr>
                     <td colSpan="7" className="text-center text-secondary py-4">
                       Sin registros
@@ -356,6 +369,53 @@ export default function AdminPrestamos() {
             </table>
           </div>
         )}
+
+        {!cargando && items.length > POR_PAGINA && (
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top">
+            <span className="small text-body-secondary">
+              Mostrando {inicio + 1}–{Math.min(inicio + POR_PAGINA, items.length)} de{" "}
+              {items.length} préstamos
+            </span>
+
+            <nav>
+              <ul className="pagination pagination-sm mb-0">
+                <li className={`page-item ${paginaActual === 1 ? "disabled" : ""}`}>
+                  <button
+                    type="button"
+                    className="page-link"
+                    onClick={() => setPagina(paginaActual - 1)}
+                    disabled={paginaActual === 1}
+                  >
+                    <i className="bi bi-chevron-left" />
+                  </button>
+                </li>
+
+                {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n) => (
+                  <li key={n} className={`page-item ${n === paginaActual ? "active" : ""}`}>
+                    <button
+                      type="button"
+                      className="page-link"
+                      onClick={() => setPagina(n)}
+                    >
+                      {n}
+                    </button>
+                  </li>
+                ))}
+
+                <li className={`page-item ${paginaActual === totalPaginas ? "disabled" : ""}`}>
+                  <button
+                    type="button"
+                    className="page-link"
+                    onClick={() => setPagina(paginaActual + 1)}
+                    disabled={paginaActual === totalPaginas}
+                  >
+                    <i className="bi bi-chevron-right" />
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        )}
       </div>
 
       {/* Modal Nuevo Préstamo */}
@@ -363,13 +423,13 @@ export default function AdminPrestamos() {
         <div className="modal d-block" style={{zIndex: 1056}} tabIndex="-1">
           <div className="modal-backdrop show" style={{zIndex: 1055}} onClick={() => setShowNuevo(false)} />
           <div className="modal-dialog modal-dialog-centered modal-lg" style={{zIndex: 1057}}>
-            <div className="modal-content bg-dark text-light border">
+            <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">
                   <i className="bi bi-plus-circle me-2" />
-                  Nuevo Préstamo (Presencial)
+                  Nuevo préstamo presencial
                 </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setShowNuevo(false)} />
+                <button type="button" className="btn-close" onClick={() => setShowNuevo(false)} />
               </div>
 
               <div className="modal-body">
@@ -392,7 +452,7 @@ export default function AdminPrestamos() {
                           onChange={(e) => setBusquedaUsuario(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && buscarUsuariosFn()}
                         />
-                        <button className="btn btn-outline-dark" onClick={buscarUsuariosFn}>
+                        <button className="btn btn-outline-primary" onClick={buscarUsuariosFn}>
                           <i className="bi bi-search" />
                         </button>
                       </div>
@@ -402,7 +462,7 @@ export default function AdminPrestamos() {
                           {usuariosEncontrados.map((u) => (
                             <button
                               key={u.id}
-                              className="list-group-item list-group-item-action bg-secondary text-light border-secondary"
+                              className="list-group-item list-group-item-action"
                               onClick={() => {
                                 setUsuarioSeleccionado(u);
                                 setUsuariosEncontrados([]);
@@ -418,15 +478,15 @@ export default function AdminPrestamos() {
                       )}
                     </div>
                   ) : (
-                    <div className="bg-secondary p-3 rounded d-flex justify-content-between align-items-center">
+                    <div className="bg-body-tertiary border rounded p-3 d-flex justify-content-between align-items-center">
                       <div>
                         <div className="fw-semibold">{usuarioSeleccionado.nombre}</div>
-                        <div className="small text-secondary">
+                        <div className="small text-body-secondary">
                           {usuarioSeleccionado.email}
                           {usuarioSeleccionado.documento && ` | Documento: ${usuarioSeleccionado.documento}`}
                         </div>
                       </div>
-                      <button className="btn btn-sm btn-outline-dark" onClick={() => setUsuarioSeleccionado(null)}>
+                      <button className="btn btn-sm btn-outline-secondary" onClick={() => setUsuarioSeleccionado(null)}>
                         <i className="bi bi-x-lg" />
                       </button>
                     </div>
@@ -448,7 +508,7 @@ export default function AdminPrestamos() {
                       onChange={(e) => setBusquedaLibro(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && buscarLibrosFn()}
                     />
-                    <button className="btn btn-outline-dark" onClick={buscarLibrosFn}>
+                    <button className="btn btn-outline-primary" onClick={buscarLibrosFn}>
                       <i className="bi bi-search" />
                     </button>
                   </div>
@@ -460,7 +520,7 @@ export default function AdminPrestamos() {
                       </div>
                     ) : (
                       <div className="table-responsive" style={{maxHeight: 180}}>
-                        <table className="table table-sm table-dark">
+                        <table className="table table-sm table-hover align-middle">
                           <thead>
                             <tr>
                               <th>Título</th>
@@ -477,7 +537,7 @@ export default function AdminPrestamos() {
                                 <td>{libro.categoria?.nombre || "—"}</td>
                                 <td>
                                   <button
-                                    className={`btn btn-sm ${libroSeleccionado?.id === libro.id ? "btn-success" : "btn-outline-dark"}`}
+                                    className={`btn btn-sm ${libroSeleccionado?.id === libro.id ? "btn-success" : "btn-outline-primary"}`}
                                     onClick={() => setLibroSeleccionado(libro)}
                                   >
                                     {libroSeleccionado?.id === libro.id ? "Seleccionado" : "Seleccionar"}
@@ -494,7 +554,7 @@ export default function AdminPrestamos() {
               </div>
 
               <div className="modal-footer">
-                <button className="btn btn-outline-dark" onClick={() => setShowNuevo(false)}>
+                <button className="btn btn-outline-secondary" onClick={() => setShowNuevo(false)}>
                   Cancelar
                 </button>
                 <button

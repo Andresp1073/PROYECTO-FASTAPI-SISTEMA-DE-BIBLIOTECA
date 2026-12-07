@@ -1,12 +1,12 @@
 // src/catalogo/DetalleLibro.jsx
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useTheme } from "../context/ThemeContext.jsx";
 import { getLibro } from "../api/libros.js";
 import { getCategorias } from "../api/categorias.js";
-import { solicitarPrestamo, getMisSolicitudes } from "../api/solicitudes.js";
+import { solicitarPrestamo } from "../api/solicitudes.js";
 import Alerta from "../components/Alerta.jsx";
 import Spinner from "../components/Spinner.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 const API_BASE = "http://localhost:8000";
 
@@ -42,7 +42,6 @@ function resolveCoverUrl(coverUrl) {
 }
 
 export default function DetalleLibro() {
-  const { theme } = useTheme();
   const { id } = useParams();
 
   const [libro, setLibro] = useState(null);
@@ -59,16 +58,12 @@ export default function DetalleLibro() {
     return m;
   }, [categorias]);
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     setError("");
     setCargando(true);
 
     try {
-      const [libroData, catsData] = await Promise.all([
-        getLibro(id),
-        getCategorias(),
-      ]);
-
+      const [libroData, catsData] = await Promise.all([getLibro(id), getCategorias()]);
       setCategorias(normalizarListado(catsData));
       setLibro(libroData);
     } catch (err) {
@@ -77,7 +72,7 @@ export default function DetalleLibro() {
     } finally {
       setCargando(false);
     }
-  };
+  }, [id]);
 
   const handleSolicitar = async () => {
     setError("");
@@ -95,17 +90,13 @@ export default function DetalleLibro() {
 
   useEffect(() => {
     cargar();
-  }, [id]);
+  }, [cargar]);
 
   const categoriaNombre = (() => {
     if (!libro) return "—";
     if (libro.categoria?.nombre) return libro.categoria.nombre;
 
-    const cid =
-      libro.categoria_id ??
-      libro.categoriaId ??
-      libro.categoria?.id ??
-      null;
+    const cid = libro.categoria_id ?? libro.categoriaId ?? libro.categoria?.id ?? null;
 
     if (cid === null || cid === undefined) return "—";
     return catNombrePorId.get(String(cid)) || `ID ${cid}`;
@@ -122,142 +113,118 @@ export default function DetalleLibro() {
   const coverSrc = resolveCoverUrl(libro?.cover_url);
 
   return (
-    <div className="row justify-content-center">
-      <div className="col-12 col-lg-9">
-        <div className="d-flex align-items-center justify-content-between gap-2 mb-3 flex-wrap">
-          <h1 className="h4 mb-0">
-            <i className="bi bi-book me-2"></i>
-            Detalle del Libro
-          </h1>
+    <div className="container page">
+      <PageHeader
+        icon="bi-book"
+        title="Detalle del libro"
+        subtitle={libro ? `ID ${libro.id}` : "Consulta la información del ejemplar."}
+        backTo="/libros"
+        actions={
+          <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+            <i className="bi bi-arrow-clockwise me-2" />
+            Recargar
+          </button>
+        }
+      />
 
-          <div className="d-flex gap-2">
-            <button
-              className={`btn btn-sm ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"}`}
-              onClick={cargar}
-              disabled={cargando}
-            >
-              <i className="bi bi-arrow-clockwise me-1"></i>
-              Recargar
-            </button>
+      <Alerta mensaje={error} />
 
-            <Link to="/libros" className="btn btn-sm btn-light">
-              <i className="bi bi-arrow-left me-1"></i>
-              Volver
-            </Link>
-          </div>
+      {cargando ? (
+        <div className="surface">
+          <Spinner texto="Cargando libro..." />
         </div>
-
-        <Alerta mensaje={error} />
-
-        {cargando ? (
-          <div className="p-4 border rounded-3 bg-body-tertiary">
-            <Spinner texto="Cargando libro..." />
-          </div>
-        ) : !libro ? (
-          <div className="p-4 border rounded-3 bg-body-tertiary text-secondary">
-            No se encontró el libro.
-          </div>
-        ) : (
-          <div className="p-4 border rounded-3 bg-body-tertiary">
-            <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap">
-              <div>
-                <div className="text-secondary small mb-1">
-                  ID {libro.id}
+      ) : !libro ? (
+        <div className="surface empty-state">
+          <i className="bi bi-book" />
+          <h3>Libro no encontrado</h3>
+          <p>No pudimos cargar este libro. Vuelve al catálogo e inténtalo de nuevo.</p>
+          <Link to="/libros" className="btn btn-primary mt-3">
+            <i className="bi bi-arrow-left me-2" />
+            Volver al catálogo
+          </Link>
+        </div>
+      ) : (
+        <div className="row g-4">
+          <div className="col-12 col-md-4 col-lg-3">
+            <div className="surface p-3">
+              {coverSrc ? (
+                <div className="book-cover" style={{ borderRadius: 12 }}>
+                  <img src={coverSrc} alt={`Portada de ${libro.titulo}`} />
                 </div>
-
-                <div className="h5 mb-1 fw-semibold">
-                  {libro.titulo ?? "Sin título"}
+              ) : (
+                <div className="book-cover" style={{ borderRadius: 12 }}>
+                  <div className="book-cover-placeholder">
+                    <i className="bi bi-book" />
+                  </div>
                 </div>
+              )}
 
-                <div className="text-secondary">
-                  Autor:{" "}
-                  <span className="text-body">
-                    {libro.autor ?? "—"}
-                  </span>
-                </div>
+              <div className="mt-3 text-center">
+                <span className={`badge ${badgeClass} fs-6`}>{estado}</span>
               </div>
 
-              <span className={`badge ${badgeClass} align-self-start`}>
-                {estado}
-              </span>
-              
               {estado === "DISPONIBLE" && (
-                <button
-                  className="btn btn-success btn-sm"
-                  onClick={handleSolicitar}
-                  disabled={solicitando}
-                >
-                  {solicitando ? "Enviando..." : "Solicitar Préstamo"}
+                <button className="btn btn-primary w-100 mt-3" onClick={handleSolicitar} disabled={solicitando}>
+                  {solicitando ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+                      Enviando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-journal-plus me-2" />
+                      Solicitar préstamo
+                    </>
+                  )}
                 </button>
               )}
             </div>
+          </div>
 
-            <Alerta mensaje={ok} type="success" />
+          <div className="col-12 col-md-8 col-lg-9">
+            <div className="surface surface-pad h-100">
+              <h2 className="mb-2" style={{ fontSize: "1.75rem" }}>
+                {libro.titulo ?? "Sin título"}
+              </h2>
+              <p className="text-body-secondary mb-4">
+                <i className="bi bi-person me-1" />
+                {libro.autor ?? "Autor desconocido"}
+              </p>
 
-            {coverSrc ? (
-              <div className="mt-4">
-                <div className="text-secondary small mb-2">
-                  Portada
+              <Alerta type="success" mensaje={ok} />
+
+              <div className="row g-3 mb-4">
+                <div className="col-6 col-lg-4">
+                  <div className="chip w-100 justify-content-start">
+                    <i className="bi bi-tag" />
+                    {categoriaNombre}
+                  </div>
                 </div>
-
-                <div
-                  className="border rounded-3 overflow-hidden"
-                  style={{ width: 160, height: 220 }}
-                >
-                  <img
-                    src={coverSrc}
-                    alt={`Portada de ${libro.titulo}`}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
+                <div className="col-6 col-lg-4">
+                  <div className="chip w-100 justify-content-start">
+                    <i className="bi bi-upc" />
+                    {libro.isbn ?? "Sin ISBN"}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="mt-4 text-secondary">
-                No hay portada disponible.
-              </div>
-            )}
-
-            <hr className="my-4" />
-
-            <div className="row g-3">
-              <div className="col-12 col-md-6">
-                <div className="text-secondary small">
-                  Categoría
-                </div>
-                <div className="fw-semibold">
-                  {categoriaNombre}
+                <div className="col-12 col-lg-4">
+                  <div className="chip w-100 justify-content-start">
+                    <i className="bi bi-hash" />
+                    Libro #{libro.id}
+                  </div>
                 </div>
               </div>
 
-              <div className="col-12 col-md-6">
-                <div className="text-secondary small">ISBN</div>
-                <div className="fw-semibold">
-                  {libro.isbn ?? "—"}
-                </div>
-              </div>
-
-              <div className="col-12">
-                <div className="text-secondary small">
-                  Resumen
-                </div>
-                <div className="mt-1">
-                  {libro.resumen ? (
-                    <div className="text-body">
-                      {libro.resumen}
-                    </div>
-                  ) : (
-                    <div className="text-secondary">—</div>
-                  )}
-                </div>
-              </div>
+              <h3 className="section-title mb-2">
+                <i className="bi bi-file-text me-2" />
+                Resumen
+              </h3>
+              <p className="text-body-secondary mb-0" style={{ lineHeight: 1.8 }}>
+                {libro.resumen || "Este libro aún no tiene un resumen disponible."}
+              </p>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

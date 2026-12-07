@@ -1,11 +1,11 @@
 // src/catalogo/Categorias.jsx - Solo lectura para usuarios normales
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useTheme } from "../context/ThemeContext.jsx";
+import { Link } from "react-router-dom";
 import { getCategorias } from "../api/categorias.js";
 import { getLibros } from "../api/libros.js";
 import Spinner from "../components/Spinner.jsx";
 import Alerta from "../components/Alerta.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 function normalizarListado(data) {
   if (Array.isArray(data)) return data;
@@ -13,14 +13,35 @@ function normalizarListado(data) {
   return [];
 }
 
+const ICONOS = [
+  "bi-book",
+  "bi-journals",
+  "bi-bookmark",
+  "bi-collection",
+  "bi-mortarboard",
+  "bi-globe",
+];
+
+function colorIndice(id) {
+  const n = Number(id) || 0;
+  return ICONOS[n % ICONOS.length];
+}
+
+function resolvePortada(url) {
+  if (!url) return "";
+  const s = String(url).trim();
+  if (!s) return "";
+  if (s.startsWith("http")) return s;
+  return `http://localhost:8000${s.startsWith("/") ? s : `/${s}`}`;
+}
+
 export default function Categorias() {
-  const { theme } = useTheme();
   const [categorias, setCategorias] = useState([]);
   const [libros, setLibros] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [cargandoLibros, setCargandoLibros] = useState(false);
   const [error, setError] = useState("");
-  
+
   const [filtro, setFiltro] = useState("");
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
 
@@ -49,7 +70,7 @@ export default function Categorias() {
     try {
       const data = await getLibros({ categoria_id: categoriaId });
       setLibros(normalizarListado(data));
-    } catch (err) {
+    } catch {
       setError("Error al cargar libros de la categoría");
     } finally {
       setCargandoLibros(false);
@@ -68,142 +89,151 @@ export default function Categorias() {
   const categoriasFiltradas = useMemo(() => {
     const term = filtro.trim().toLowerCase();
     if (!term) return categorias;
-    return categorias.filter(c => 
-      c.nombre?.toLowerCase().includes(term) ||
-      c.descripcion?.toLowerCase().includes(term)
+    return categorias.filter(
+      (c) =>
+        c.nombre?.toLowerCase().includes(term) ||
+        c.descripcion?.toLowerCase().includes(term)
     );
   }, [categorias, filtro]);
 
-  const sorted = [...categoriasFiltradas].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
+  const sorted = [...categoriasFiltradas].sort((a, b) =>
+    String(a.nombre).localeCompare(String(b.nombre))
+  );
 
-  // Vista de libros por categoría
   if (categoriaSeleccionada) {
     return (
-      <div className="container py-4">
-        <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-          <h3 className="m-0">
-            <i className="bi bi-book me-2" />
-            Libros en: {categoriaSeleccionada.nombre}
-          </h3>
-          <button
-            className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"}`}
-            onClick={volverCategorias}
-          >
-            <i className="bi bi-arrow-left me-2" />
-            Volver a Categorías
-          </button>
-        </div>
+      <div className="container page">
+        <PageHeader
+          icon="bi-book"
+          title={categoriaSeleccionada.nombre}
+          subtitle="Libros disponibles en esta categoría."
+          onBack={volverCategorias}
+          actions={
+            <button className="btn btn-outline-primary" onClick={volverCategorias}>
+              <i className="bi bi-arrow-left me-2" />
+              Volver a categorías
+            </button>
+          }
+        />
 
         <Alerta mensaje={error} />
 
-        <div className="p-4 border rounded-3 bg-body-tertiary">
-          {cargandoLibros ? (
+        {cargandoLibros ? (
+          <div className="surface">
             <Spinner texto="Cargando libros..." />
-          ) : libros.length === 0 ? (
-            <div className="text-center text-secondary py-4">
-              No hay libros en esta categoría
-            </div>
-          ) : (
-            <div className="row g-3">
-              {libros.map((libro) => (
-                <div key={libro.id} className="col-12 col-sm-6 col-md-4 col-lg-3">
-                  <div className={`p-3 border rounded-3 bg-dark h-100 d-flex flex-column ${theme === "dark" ? "text-light" : "text-dark"}`}>
-                    {libro.cover_url && (
-                      <div className="mb-2">
-                        <img 
-                          src={libro.cover_url.startsWith("http") ? libro.cover_url : `http://localhost:8000${libro.cover_url}`}
+          </div>
+        ) : libros.length === 0 ? (
+          <div className="surface empty-state">
+            <i className="bi bi-journal-x" />
+            <h3>Sin libros</h3>
+            <p>Esta categoría aún no tiene libros registrados.</p>
+          </div>
+        ) : (
+          <div className="row g-3">
+            {libros.map((libro) => {
+              const portada = resolvePortada(libro.cover_url);
+              return (
+                <div key={libro.id} className="col-6 col-md-4 col-lg-3 col-xxl-2">
+                  <div className="book-card">
+                    <div className="book-cover">
+                      {portada ? (
+                        <img
+                          src={portada}
                           alt={libro.titulo}
-                          className="rounded"
-                          style={{ width: "100%", height: 150, objectFit: "cover" }}
-                          onError={(e) => e.target.style.display = 'none'}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                         />
+                      ) : (
+                        <div className="book-cover-placeholder">
+                          <i className="bi bi-book" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="book-body">
+                      <div className="book-title">{libro.titulo}</div>
+                      <div className="book-author">{libro.autor ?? "—"}</div>
+                      <div className="book-footer">
+                        <Link to={`/libros/${libro.id}`} className="btn btn-sm btn-primary w-100">
+                          Ver detalles
+                        </Link>
                       </div>
-                    )}
-                    <div className="fw-semibold">{libro.titulo}</div>
-                    <div className="text-secondary small">{libro.autor}</div>
-                    <div className="mt-auto pt-2">
-                      <Link to={`/libros/${libro.id}`} className="btn btn-sm btn-light w-100">
-                        Ver detalles
-                      </Link>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
   }
 
-  // Vista de categorías
   return (
-    <div className="container py-4">
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <h3 className="m-0">
-          <i className="bi bi-tags me-2" />
-          Categorías
-        </h3>
+    <div className="container page">
+      <PageHeader
+        icon="bi-tags"
+        title="Categorías"
+        subtitle="Explora la colección agrupada por temática."
+        actions={
+          <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+            <i className="bi bi-arrow-clockwise me-2" />
+            Recargar
+          </button>
+        }
+      />
 
-        <button
-          className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"}`}
-          onClick={cargar}
-          disabled={cargando}
-        >
-          <i className="bi bi-arrow-clockwise me-2" />
-          Recargar
-        </button>
-      </div>
-
-      <div className="mb-3">
-        <input
-          type="text"
-          className="form-control"
-          placeholder="Buscar categorías..."
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        />
+      <div className="filter-card mb-4">
+        <div className="input-icon">
+          <i className="bi bi-search" />
+          <input
+            type="text"
+            className="form-control"
+            placeholder="Buscar categorías..."
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          />
+        </div>
       </div>
 
       <Alerta mensaje={error} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
-        {cargando ? (
-          <Spinner texto="Cargando..." />
-        ) : (
-          <div className="row g-3">
-            {sorted.length === 0 ? (
-              <div className="col-12 text-center text-secondary py-4">
-                {filtro ? "No se encontraron categorías" : "Sin categorías"}
-              </div>
-            ) : (
-              sorted.map((c) => (
-                <div key={c.id} className="col-12 col-md-6 col-lg-4">
-                  <div 
-                    className={`p-3 border rounded-3 bg-dark h-100 cursor-pointer categoria-card ${theme === "dark" ? "text-light" : "text-dark"}`}
-                    onClick={() => cargarLibrosPorCategoria(c.id, c.nombre)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <div className="d-flex align-items-center">
-                      <i className="bi bi-tag me-2 text-primary" />
-                      <span className="fw-semibold">{c.nombre}</span>
-                    </div>
-                    {c.descripcion && (
-                      <div className="text-secondary small mt-2">
-                        {c.descripcion}
-                      </div>
-                    )}
-                    <div className="mt-2 text-primary small">
-                      <i className="bi bi-arrow-right me-1" />
-                      Ver libros
-                    </div>
+      {cargando ? (
+        <div className="surface">
+          <Spinner texto="Cargando categorías..." />
+        </div>
+      ) : sorted.length === 0 ? (
+        <div className="surface empty-state">
+          <i className="bi bi-tags" />
+          <h3>{filtro ? "Sin coincidencias" : "Sin categorías"}</h3>
+          <p>{filtro ? "Prueba con otro término de búsqueda." : "Aún no hay categorías registradas."}</p>
+        </div>
+      ) : (
+        <div className="row g-3">
+          {sorted.map((c) => (
+            <div key={c.id} className="col-12 col-sm-6 col-lg-4">
+              <button
+                type="button"
+                className="feature-card w-100 text-start border-0"
+                onClick={() => cargarLibrosPorCategoria(c.id, c.nombre)}
+              >
+                <div className="d-flex align-items-center justify-content-between">
+                  <div className="feature-icon mb-0">
+                    <i className={`bi ${colorIndice(c.id)}`} />
                   </div>
+                  <i className="bi bi-arrow-up-right text-body-secondary" />
                 </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
+                <h3 className="mt-3">{c.nombre}</h3>
+                <p>{c.descripcion || "Explora los libros de esta categoría."}</p>
+                <span className="chip mt-3">
+                  <i className="bi bi-arrow-right" />
+                  Ver libros
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

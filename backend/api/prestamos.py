@@ -49,6 +49,7 @@ def crear_prestamo_admin(
 def listar_todos_admin(
     estado: str | None = Query(default=None),
     user_id: int | None = Query(default=None),
+    documento: str | None = Query(default=None),
     libro_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
@@ -56,7 +57,9 @@ def listar_todos_admin(
     if current_user.rol != "ADMIN":
         raise HTTPException(status_code=403, detail="Solo ADMIN")
 
-    rows = listar_prestamos_admin(db, estado=estado, user_id=user_id, libro_id=libro_id)
+    rows = listar_prestamos_admin(
+        db, estado=estado, user_id=user_id, documento=documento, libro_id=libro_id
+    )
     return rows
 
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { useTheme } from "../context/ThemeContext.jsx";
+import { useNavigate } from "react-router-dom";
 import { getMisNotificaciones, marcarNotificacionLeida, marcarTodasLeidas } from "../api/solicitudes.js";
 import Alerta from "../components/Alerta.jsx";
 import Spinner from "../components/Spinner.jsx";
+import PageHeader from "../components/PageHeader.jsx";
 
 function parseFastApiError(err) {
   const data = err?.response?.data;
@@ -29,20 +29,20 @@ function fmtFecha(value) {
 function getIconoTipo(tipo) {
   switch (tipo) {
     case "SOLICITUD_PRESTAMO":
-      return "bi bi-journal-plus";
+      return { icon: "bi-journal-plus", tone: "info" };
     case "SOLICITUD_APROBADA":
-      return "bi bi-check-circle text-success";
+      return { icon: "bi-check-circle", tone: "success" };
     case "SOLICITUD_RECHAZADA":
-      return "bi bi-x-circle text-danger";
+      return { icon: "bi-x-circle", tone: "danger" };
     case "PRESTAMO_VENCIDO":
-      return "bi bi-exclamation-triangle text-warning";
+      return { icon: "bi-exclamation-triangle", tone: "accent" };
     default:
-      return "bi bi-bell";
+      return { icon: "bi-bell", tone: "" };
   }
 }
 
 export default function MisNotificaciones() {
-  const { theme } = useTheme();
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -85,69 +85,85 @@ export default function MisNotificaciones() {
   const noLeidas = items.filter((n) => !n.leida).length;
 
   return (
-    <div className="container py-4">
-      <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-        <h3 className="m-0">
-          <i className="bi bi-bell me-2" />
-          Mis Notificaciones
-          {noLeidas > 0 && (
-            <span className="badge bg-danger ms-2">{noLeidas}</span>
-          )}
-        </h3>
-
-        <div className="d-flex gap-2">
-          {noLeidas > 0 && (
-            <button
-              className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`}
-              onClick={handleMarcarTodasLeidas}
-            >
-              <i className="bi bi-check-all me-1" />
-              Marcar todas como leídas
+    <div className="container page">
+      <PageHeader
+        icon="bi-bell"
+        title="Notificaciones"
+        badge={noLeidas > 0 ? `${noLeidas} nuevas` : null}
+        subtitle="Avisos sobre el estado de tus solicitudes y préstamos."
+        actions={
+          <>
+            {noLeidas > 0 && (
+              <button className="btn btn-outline-primary" onClick={handleMarcarTodasLeidas}>
+                <i className="bi bi-check-all me-2" />
+                Marcar todas como leídas
+              </button>
+            )}
+            <button className="btn btn-outline-primary" onClick={cargar} disabled={cargando}>
+              <i className="bi bi-arrow-clockwise me-2" />
+              Recargar
             </button>
-          )}
-          <button
-            className={`btn ${theme === "dark" ? "btn-outline-light" : "btn-outline-dark"} btn-sm`}
-            onClick={cargar}
-            disabled={cargando}
-          >
-            <i className="bi bi-arrow-clockwise me-1" />
-            Recargar
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <Alerta mensaje={error} />
 
-      <div className="p-4 border rounded-3 bg-body-tertiary">
-        {cargando ? (
+      {cargando ? (
+        <div className="surface">
           <Spinner texto="Cargando notificaciones..." />
-        ) : items.length === 0 ? (
-          <div className="text-secondary text-center py-4">
-            <i className="bi bi-bell-slash fs-1 d-block mb-2"></i>
-            No tienes notificaciones
-          </div>
-        ) : (
-          <div className="list-group">
-            {items.map((n) => (
-              <div
-                key={n.id}
-                className={`list-group-item list-group-item-action d-flex gap-3 py-3 ${!n.leida ? "bg-dark" : "bg-body"}`}
-                style={{ cursor: "pointer" }}
-                onClick={() => !n.leida && handleMarcarLeida(n.id)}
-              >
-                <i className={`${getIconoTipo(n.tipo)} fs-4`}></i>
-                <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between">
-                    <strong className={!n.leida ? "text-white" : ""}>{n.titulo}</strong>
-                    <small className="text-secondary">{fmtFecha(n.created_at)}</small>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="surface empty-state">
+          <i className="bi bi-bell-slash" />
+          <h3>Todo al día</h3>
+          <p>No tienes notificaciones por el momento.</p>
+        </div>
+      ) : (
+        <div className="surface">
+          <div className="list-group list-group-flush">
+            {items.map((n) => {
+              const { icon, tone } = getIconoTipo(n.tipo);
+
+              return (
+                <div
+                  key={n.id}
+                  className={`list-group-item notification-item d-flex gap-3 ${!n.leida ? "is-unread" : ""}`}
+                  role={!n.leida ? "button" : undefined}
+                  onClick={() => !n.leida && handleMarcarLeida(n.id)}
+                >
+                  <div className={`stat-icon ${tone}`} style={{ width: 44, height: 44, fontSize: "1.2rem" }}>
+                    <i className={`bi ${icon}`} />
                   </div>
-                  <div className="text-secondary small">{n.mensaje}</div>
-                  {n.leida && <div className="text-muted small mt-1"><i className="bi bi-check me-1"></i>Leída</div>}
+
+                  <div className="flex-grow-1">
+                    <div className="d-flex justify-content-between align-items-start gap-2">
+                      <strong className="notification-title">{n.titulo}</strong>
+                      <small className="text-body-secondary text-nowrap">{fmtFecha(n.created_at)}</small>
+                    </div>
+                    <div className="text-body-secondary small mt-1">{n.mensaje}</div>
+                    {n.leida ? (
+                      <div className="text-body-secondary small mt-2">
+                        <i className="bi bi-check2 me-1" />Leída
+                      </div>
+                    ) : (
+                      <div className="small mt-2 fw-semibold text-primary">
+                        <i className="bi bi-dot" />Toca para marcar como leída
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        )}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <button className="btn btn-outline-primary btn-sm" onClick={() => navigate("/prestamos")}>
+          <i className="bi bi-journal-check me-2" />
+          Ver mis préstamos
+        </button>
       </div>
     </div>
   );

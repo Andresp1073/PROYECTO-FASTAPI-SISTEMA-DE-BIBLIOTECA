@@ -4,10 +4,10 @@ import http from "./http.js";
 /**
  * ADMIN
  * GET /prestamos
- * Query params opcionales: estado, user_id, libro_id
+ * Query params opcionales: estado, user_id, documento, libro_id
  * Ej:
- *  getPrestamos({ estado: "PRESTADO" })
- *  getPrestamos({ estado: "DEVUELTO", user_id: 3 })
+ *  getPrestamos({ estado: "ACTIVO" })
+ *  getPrestamos({ estado: "DEVUELTO", documento: "12345678" })
  */
 export const getPrestamos = async (params = {}) => {
   const res = await http.get("/prestamos", { params });
