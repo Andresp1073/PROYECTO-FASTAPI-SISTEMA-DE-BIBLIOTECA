@@ -4,13 +4,11 @@ Una aplicación web completa para gestión de bibliotecas con frontend en React 
 
 ## Demo
 
-<video controls preload="metadata" poster="docs/demo-poster.jpg" width="100%">
-  <source src="https://github.com/Andresp1073/PROYECTO-FASTAPI-SISTEMA-DE-BIBLIOTECA/raw/master/docs/biblioteca-demo.mp4" type="video/mp4" />
-</video>
+## Demo
 
-[![Ver video demo del Sistema de Biblioteca](docs/demo-poster.jpg)](https://github.com/Andresp1073/PROYECTO-FASTAPI-SISTEMA-DE-BIBLIOTECA/raw/master/docs/biblioteca-demo.mp4)
+[![Ver video demo del Sistema de Biblioteca](docs/demo-poster.jpg)](docs/biblioteca-demo-97s-compact.mp4)
 
-[▶ Ver video completo (2:50)](https://github.com/Andresp1073/PROYECTO-FASTAPI-SISTEMA-DE-BIBLIOTECA/raw/master/docs/biblioteca-demo.mp4)
+[▶ Ver video completo (1:37)](docs/biblioteca-demo-97s-compact.mp4)
 
 ##  Tecnologías Utilizadas
 
