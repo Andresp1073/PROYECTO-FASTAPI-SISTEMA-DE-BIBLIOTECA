@@ -2,9 +2,6 @@
 
 Una aplicación web completa para gestión de bibliotecas con frontend en React y backend en FastAPI.
 
-## Demo
-
-
 
 ##  Tecnologías Utilizadas
 
