@@ -4,8 +4,6 @@ Una aplicación web completa para gestión de bibliotecas con frontend en React 
 
 ## Demo
 
-## Demo
-
 [![Ver video demo del Sistema de Biblioteca](docs/demo-poster.jpg)](docs/biblioteca-demo-97s-compact.mp4)
 
 [▶ Ver video completo (1:37)](docs/biblioteca-demo-97s-compact.mp4)
